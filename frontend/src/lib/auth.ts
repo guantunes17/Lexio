@@ -1,10 +1,9 @@
 import { type NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import GithubProvider from "next-auth/providers/github";
+import CredentialsProvider from "next-auth/providers/credentials";
 
-const API_URL = process.env.NEXTAUTH_URL
-  ? process.env.NEXT_PUBLIC_API_URL || "http://backend:8000"
-  : "http://localhost:8000";
+const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://backend:8000";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -16,11 +15,43 @@ export const authOptions: NextAuthOptions = {
       clientId: process.env.GITHUB_CLIENT_ID!,
       clientSecret: process.env.GITHUB_CLIENT_SECRET!,
     }),
+    CredentialsProvider({
+      name: "credentials",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) return null;
+        try {
+          const res = await fetch(`${backendUrl}/api/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: credentials.email, password: credentials.password }),
+          });
+          if (res.status === 403) throw new Error("EmailNotVerified");
+          if (!res.ok) throw new Error("InvalidCredentials");
+          const data = await res.json();
+          return {
+            id: data.user.id,
+            email: data.user.email,
+            name: data.user.name,
+            image: data.user.avatar_url ?? null,
+            backendToken: data.access_token,
+            isAdmin: data.user.is_admin,
+          } as any;
+        } catch (err: any) {
+          throw err;
+        }
+      },
+    }),
   ],
   callbacks: {
-    async signIn({ user, account, profile }) {
+    async signIn({ user, account }) {
+      // Credentials flow: authorize() already fetched the backend token
+      if (account?.provider === "credentials") return true;
+
       try {
-        const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://backend:8000";
         const res = await fetch(`${backendUrl}/api/auth/callback`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -56,6 +87,7 @@ export const authOptions: NextAuthOptions = {
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
   secret: process.env.NEXTAUTH_SECRET,
 };

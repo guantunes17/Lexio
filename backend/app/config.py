@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 10080  # 7 days
 
+    # Email (Resend)
+    resend_api_key: str = ""
+    resend_from_email: str = "noreply@resend.dev"
+    frontend_url: str = "http://localhost:3000"
+
     admin_email: str = ""
     log_level: str = "INFO"
     max_concurrent_processing: int = 2
