@@ -15,10 +15,12 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
   const { theme, setTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const stored = localStorage.getItem("sidebar-collapsed");
     if (stored) setCollapsed(stored === "true");
+    setMounted(true);
   }, []);
 
   const toggleCollapsed = () => {
@@ -82,7 +84,7 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
                   onClick={() => setTheme(t)}
                   className={cn(
                     "flex-1 flex items-center justify-center py-1.5 rounded text-xs gap-1",
-                    theme === t ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent"
+                    mounted && theme === t ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent"
                   )}
                 >
                   {t === "light" ? <Sun className="h-3 w-3" /> : t === "dark" ? <Moon className="h-3 w-3" /> : <Monitor className="h-3 w-3" />}
@@ -92,7 +94,7 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
             </>
           ) : (
             <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="p-2 rounded hover:bg-sidebar-accent text-sidebar-foreground">
-              {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {!mounted ? <Monitor className="h-5 w-5" /> : theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
           )}
         </div>
@@ -139,7 +141,10 @@ export function AppSidebar({ children }: { children: React.ReactNode }) {
 function SettingsModal({ onClose }: { onClose: () => void }) {
   const { data: session } = useSession();
   const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const user = session?.user;
+
+  useEffect(() => { setMounted(true); }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:justify-end">
@@ -171,7 +176,7 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
               <button
                 key={t}
                 onClick={() => setTheme(t)}
-                className={cn("py-2 rounded-lg border text-sm font-medium capitalize", theme === t ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent")}
+                className={cn("py-2 rounded-lg border text-sm font-medium capitalize", mounted && theme === t ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent")}
               >
                 {t}
               </button>

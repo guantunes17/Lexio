@@ -3,7 +3,7 @@ import GoogleProvider from "next-auth/providers/google";
 import GithubProvider from "next-auth/providers/github";
 import CredentialsProvider from "next-auth/providers/credentials";
 
-const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://backend:8000";
+const backendUrl = process.env.INTERNAL_API_URL || "http://backend:8000";
 
 export const authOptions: NextAuthOptions = {
   providers: [
